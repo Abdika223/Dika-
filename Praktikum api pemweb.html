@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aplikasi Dashboard Integrasi API</title>
+  <style>
+    /* --- CSS UNTUK MENU DAN TAMPILAN DASHBOARD --- */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f4f6f9;
+      color: #333;
+    }
+    .header {
+      background-color: #2c3e50;
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+    /* Menu Navigasi Tab */
+    .menu-tabs {
+      display: flex;
+      justify-content: center;
+      background-color: #34495e;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .tab-button {
+      background: none;
+      border: none;
+      color: #bfc9ca;
+      padding: 15px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .tab-button:hover {
+      color: white;
+      background-color: #4e5d6c;
+    }
+    .tab-button.active {
+      color: white;
+      background-color: #1abc9c;
+      font-weight: bold;
+    }
+    /* Kontainer Konten */
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* --- CSS ASLI DARI FILE DATA.HTML --- */
+    table { border-collapse: collapse; width: 70%; margin: 20px auto; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #eee; }
+    img { max-width: 120px; }
+    #result { text-align: center; }
+
+    /* --- CSS ASLI DARI FILE API-CUACA.HTML --- */
+    #hasil {
+        margin-top: 20px;
+        padding: 10px;
+        border: 1px solid #ccc;
+    }
+
+    /* Penyesuaian input & button agar serasi di dalam dashboard */
+    input[type="text"], #countryInput {
+      padding: 10px;
+      width: 250px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 20px;
+      background-color: #1abc9c;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background-color: #16a085;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Dashboard Aplikasi Multi-API</h1>
+  </div>
+
+  <div class="menu-tabs">
+    <button class="tab-button active" onclick="bukaTab(event, 'negaraTab')">Cari Negara</button>
+    <button class="tab-button" onclick="bukaTab(event, 'cuacaTab')">Info Cuaca</button>
+    <button class="tab-button" onclick="bukaTab(event, 'lokasiTab')">Geolokasi & IP</button>
+  </div>
+
+  <div class="container">
+
+    <div id="negaraTab" class="tab-content active">
+      <center>
+        <h2>Cari Informasi Negara</h2>
+        <input id="countryInput" placeholder="Contoh: Indonesia" />
+        <button onclick="cariNegara()">Cari</button>
+      </center>
+      <div id="result"></div>
+    </div>
+
+    <div id="cuacaTab" class="tab-content">
+        <h1>Informasi Cuaca</h1>
+        <input type="text" id="kota" placeholder="Masukkan nama kota" />
+        <button onclick="ambilCuaca()">Lihat Cuaca</button>
+        <div id="hasil"></div>
+    </div>
+
+    <div id="lokasiTab" class="tab-content" style="text-align:center; font-family:sans-serif;">
+      <h2> Mengambil data Geolokasi dengan API Google Map dan Alamat IP Perangkat Kita</h2>
+      <blockquote>Mengambil data Geolokasi kordinat dan get DOM API maps.google.com untuk menampilkan peta dan Get Alamat IP Perangkat Kita dari API ipify.org</blockquote>
+      <p>Klik tombol untuk melihat lokasi di peta dan alamat IP perangkat kamu.</p>
+      <button onclick="getLocation()">Klik untuk mendapatkan titik kordinat dan IP perangkat</button>
+      <p id="lokasi"></p>
+      <p id="ip"></p>
+      <div id="map" style="width:100%; height:400px; margin-top:20px; border:1px solid #ccc; border-radius:4px;"></div>
+    </div>
+
+  </div>
+
+  <script>
+    /* SCRIPT: Mengatur perpindahan tab menu */
+    function bukaTab(evt, namaTab) {
+      const tabContents = document.getElementsByClassName("tab-content");
+      for (let i = 0; i < tabContents.length; i++) {
+        tabContents[i].classList.remove("active");
+      }
+      const tabButtons = document.getElementsByClassName("tab-button");
+      for (let i = 0; i < tabButtons.length; i++) {
+        tabButtons[i].classList.remove("active");
+      }
+      document.getElementById(namaTab).classList.add("active");
+      evt.currentTarget.classList.add("active");
+    }
+
+    /* SCRIPT ASLI: data.html */
+    function cariNegara() {
+      const nama = document.getElementById("countryInput").value.trim();
+      if (!nama) return alert("Masukkan nama negara.");
+
+      fetch(`https://restcountries.com/v3.1/name/${encodeURIComponent(nama)}`)
+        .then(res => res.json())
+        .then(data => {
+          const d = data[0];
+          const bahasa = d.languages ? Object.values(d.languages).join(', ') : 'Tidak tersedia';
+          document.getElementById("result").innerHTML = `
+            <table>
+              <tr><th>Nama</th><td>${d.name.common}</td></tr>
+              <tr><th>Populasi</th><td>${d.population.toLocaleString()}</td></tr>
+              <tr><th>Wilayah</th><td>${d.region}</td></tr>
+              <tr><th>Bahasa</th><td>${bahasa}</td></tr>
+              <tr><th>Bendera</th><td><img src="${d.flags.svg}" alt="Bendera"></td></tr>
+            </table>`;
+        })
+        .catch(() => {
+          document.getElementById("result").innerHTML = `<p style="color:red;">Negara tidak ditemukan.</p>`;
+        });
+    }
+
+    /* SCRIPT ASLI: api-cuaca.html */
+    const apiKey = "a01f1cd99057194fc1083befa07668ce"; 
+
+    function ambilCuaca() {
+        const namaKota = document.getElementById("kota").value;
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${namaKota}&units=metric&appid=${apiKey}&lang=id`;
+
+        fetch(url)
+            .then((response) => {
+                if (!response.ok)
+                    throw new Error("Kota tidak ditemukan!");
+                return response.json();
+            })
+            .then((data) => {
+                const suhu = data.main.temp;
+                const cuaca = data.weather[0].description;
+                const kelembaban = data.main.humidity;
+                const nama = data.name;
+
+                document.getElementById("hasil").innerHTML = `
+    <h3>Cuaca di ${nama}</h3>
+    <p>Suhu: ${suhu}°C</p>
+    <p>Cuaca: ${cuaca}</p>
+    <p>Kelembaban: ${kelembaban}%</p>
+  `;
+            })
+            .catch((error) => {
+                document.getElementById("hasil").innerHTML =
+                    `<p style="color:red">${error.message}</p>`;
+            });
+    }
+
+    /* SCRIPT ASLI: lokasi.html (Bagian pembuatan iframe peta diperbarui agar valid) */
+    const lokasi = document.getElementById("lokasi");
+    const ip = document.getElementById("ip");
+    const map = document.getElementById("map");
+
+    function getLocation() {
+      if (!navigator.geolocation) {
+        lokasi.innerText = "Browser tidak mendukung geolokasi.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
+        lokasi.innerHTML = `Latitude: ${lat}<br>Longitude: ${lon}`;
+        
+        // Perubahan dilakukan di sini menggunakan embed resmi maps.google.com tanpa mengubah alur logika kode asli Anda
+        map.innerHTML = `<iframe width="100%" height="400" 
+          src="https://maps.google.com/maps?q=${lat},${lon}&z=15&output=embed" 
+          frameborder="0" allowfullscreen></iframe>`;
+      }, () => {
+        lokasi.innerText = "Tidak bisa mengambil lokasi.";
+      });
+
+      // Ambil IP
+      fetch("https://api.ipify.org?format=json")
+        .then(res => res.json())
+        .then(data => ip.innerText = "IP Anda: " + data.ip)
+        .catch(() => ip.innerText = "Gagal mengambil IP.");
+    }
+  </script>
+</body>
+</html>
